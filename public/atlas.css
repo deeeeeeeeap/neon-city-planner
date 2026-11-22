@@ -55,6 +55,28 @@
   margin-right:5px;
 }
 
+.map-panel .plan-sheet {max-height:none;background:#f6f3e7}
+.plan-sheet .axis {font-size:9.5px;fill:#52634f}
+.plan-detail {width:60px;height:60px;flex:none;background:#eeeee1;border:1px solid #cdd0bf;border-radius:3px}
+.plan-hover {visibility:hidden}
+@media(hover:hover){
+  .plan-sheet [data-cell]:hover:not(:focus-visible) .cell-hit {stroke:none}
+  .plan-sheet [data-cell]:hover:not([aria-pressed=true]) .plan-hover {visibility:visible}
+}
+.plan-key {width:22px;height:22px;flex:none}
+.tools .plan-key {width:35px;height:35px}
+.map-caption:has(.plan-key) {align-items:center}
+.map-caption:has(.plan-key) .legend {gap:4px 12px}
+.map-caption:has(.plan-key) .legend span {gap:3px}
+.map-caption .map-controls {margin-left:auto}
+@media(max-width:690px) {
+  .map-caption:has(.plan-key) {flex-wrap:wrap}
+  .map-caption:has(.plan-key) .legend {flex:1 1 75%;gap:3px 8px}
+  .legend .plan-key {width:19px;height:19px}
+  .tools .plan-key {width:29px;height:29px}
+  .plan-detail {width:48px;height:48px}
+}
+
 .map-options,.map-controls {
   display:flex;
   align-items:center;
