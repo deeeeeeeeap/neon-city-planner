@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import worker from '../worker.mjs';
+const sql = n => readFileSync(new URL('../migrations/' + n + '.sql', import.meta.url), 'utf8');
+test('增量迁移保留旧分数；旧读写接口与课堂方案分离', async () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec(sql('0001_init'));
+    db.prepare('INSERT INTO leaderboard(name,score) VALUES(?,?)').run('历史小组', 120);
+    db.exec(sql('0002_classroom'));
+    db.exec(sql('0003_field_notes'));
+    const DB = { prepare(q) { return { bind(...values) { return { all: () => ({ results: db.prepare(q).all(...values) }), run: () => db.prepare(q).run(...values) }; } }; } };
+    const url = 'https://course.test/api/leaderboard';
+    const read = async () => (await worker.fetch(new Request(url), { DB })).json();
+    assert.equal((await read()).data[0].score, 120);
+    const oldClient = await worker.fetch(new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: '旧版小组', score: 250, happiness: 15, pollution: 5, population: 90 }) }), { DB });
+    assert.equal(oldClient.status, 200);
+    assert.equal((await read()).data[0].score, 250);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM studio_plans').get().n, 0);
+    db.close();
+});

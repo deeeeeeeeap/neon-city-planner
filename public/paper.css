@@ -1,0 +1,34 @@
+/* A dark drafting mat gives light cut-paper edges a distinct silhouette. */
+.paper-model.model-svg {
+    position:relative; isolation:isolate; overflow:hidden; width:100%; max-height:none; height:auto;
+    aspect-ratio:5/3; color:#e7ebd8;
+    background-color:#314a42;
+    background-image:radial-gradient(ellipse at 38% 14%,#71827340,transparent 72%),
+        radial-gradient(#c3c8ac36 .65px,transparent .85px);
+    background-size:100% 100%,9px 9px;
+}
+.map-scroll.zoomed .paper-model {width:145%;height:auto}
+.paper-underlay,.paper-canvas {position:absolute;inset:0;width:100%;height:100%;display:block}
+.paper-underlay,.paper-plate,.paper-bearing,.paper-readout,.paper-angle {pointer-events:none}
+.paper-plate,.paper-bearing,.paper-readout,.paper-angle {position:absolute}
+.paper-plate {display:flex;align-items:stretch;gap:8px;top:14px;left:16px}
+.paper-plate>i {width:2px;background:#d3bd80}
+.paper-plate small,.paper-angle,.paper-bearing small,.paper-readout {font:10px/1.25 Consolas,"Microsoft YaHei",sans-serif;letter-spacing:.07em}
+.paper-plate small {display:block;color:#d0dacb;letter-spacing:.16em;font-size:9px}
+.paper-plate b {font:600 14px/1.6 var(--sans);color:#f4f4df}
+.paper-bearing {right:15px;top:12px;display:flex;align-items:center;gap:4px;flex-direction:column;color:#d5dfce}
+.paper-compass {width:32px;height:32px}.paper-compass circle {fill:none;stroke:#b2c1a9;stroke-width:.8}
+.paper-readout {bottom:12px;left:15px;display:flex;align-items:center;gap:7px;background:#263e35ed;
+    border:1px solid #64796a;color:#f0efda;border-radius:4px;padding:5px 8px;font-size:11px}
+.paper-readout i {width:7px;height:7px;border:1.5px solid #edc174;transform:rotate(45deg)}
+.paper-angle {right:16px;bottom:14px;color:#d5dfce}
+.legend i.cover-key{background:#57976b;border-color:#426e4f}
+.legend i.gap-key{background:repeating-linear-gradient(135deg,#8e8979 0 2px,#e8e5d7 2px 4px)}
+.legend i.risk-key{background:repeating-linear-gradient(135deg,#bb783e 0 2px,#f6d5ae 2px 4px)}
+.paper-key {position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.paper-model:has(.paper-key:focus-visible) .paper-readout {outline:2px solid #edcf87;outline-offset:2px}
+.paper-fallback {color:#f2ead3;padding:30px}
+.tools .paper-tool {display:block;flex-shrink:0;width:36px;height:36px;background-image:url('/paper-tools.png');background-repeat:no-repeat;background-size:700% 100%;background-position:var(--tool-x) 50%}
+@media(max-width:860px){.tools .paper-tool{width:29px;height:29px}}
+.map-controls [data-do^=rotate] {font-size:21px;line-height:1}
+@media(max-width:690px){.map-scroll.zoomed .paper-model{width:165%}.paper-plate{top:6px;left:8px;gap:4px}.paper-plate b{font-size:11px}.paper-plate small{font-size:7px}.paper-compass{height:21px;width:21px}.paper-bearing{top:6px;right:6px;gap:0}.paper-bearing small,.paper-angle{font-size:8px}.paper-readout{left:5px;bottom:4px;font-size:9px;padding:2px 4px}.paper-angle{right:6px;bottom:6px}}

@@ -1,0 +1,1 @@
+ALTER TABLE studio_plans ADD COLUMN notes TEXT NOT NULL DEFAULT '[]';

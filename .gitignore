@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local Cloudflare state, runtime logs, rehearsal data and generated evidence.
+.wrangler/
+.dev.vars*
+.env*
+work/
+outputs/
+
