@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { start, place, replay, settle, spatial } from '../public/model/simulation.mjs';
-import { SCENARIOS, goalMet, ACTIONS, TERMS } from '../public/model/catalog.mjs';
+import { SCENARIOS, goalMet, PROJECTS, TERMS } from '../public/model/catalog.mjs';
 const act = (at, type) => ({ at, type });
 const plans = {
     station: [[act(41, 'service'), act(61, 'midrise'), act(37, 'midrise')], [act(28, 'midrise'), act(15, 'home')], [act(68, 'road'), act(69, 'home')]],
@@ -33,8 +33,8 @@ test('建设规则拒绝越界、水域、总部、重复覆盖、未知工具�
         assert.throws(() => place(s, act(at, 'home')));
     assert.throws(() => place(s, act(0, 'water')));
     let d = s;
-    for (let i = 0; i < ACTIONS; i++)
-        d = place(d, act(i, 'road'));
+    for (let i = 0; i < PROJECTS; i++)
+        d = place(d, act(i, 'home'));
     assert.throws(() => place(d, act(3, 'home')));
     const poor = { ...s, metrics: { ...s.metrics, budget: 30 } };
     assert.throws(() => place(poor, act(2, 'home')));

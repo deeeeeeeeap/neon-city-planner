@@ -6,7 +6,7 @@ import { drawMap } from './map.mjs';
 export function changes(before, after) {
     return Object.entries(METRICS).map(([k, m]) => `<div><span>${m.name}</span><strong>${fmt(after[k])}<small>${m.unit}</small></strong><em>${diff(after[k] - before[k])}${after[k] === before[k] ? '' : k === 'access' ? ' 个百分点' : m.unit}</em></div>`).join('');
 }
-export function decisionList(actions) { return actions.map(a => coordinate(a.at) + ' ' + LAND[a.type].name).join('、') || '保留现状'; }
+export function decisionList(actions) { return actions.map(a => coordinate(a.at) + ' ' + (a.mode==='connect'?'既有用地补路':a.mode==='infill'?'住宅原址加密':LAND[a.type].name) + (a.roads?.length ? '（配套路段：' + a.roads.map(coordinate).join('、') + '）' : '')).join('、') || '保留现状'; }
 export function settlement(c) {
     const next = settle(c), l = next.ledger, prior = c.history.at(-1), cost = prior.budget - c.metrics.budget;
     return `<div class="eyebrow">ROUND REVIEW / ${String(c.round).padStart(2, '0')}</div><h2>第 ${c.round} 轮结算预览</h2><p>与上轮末相比，本轮的建设和运营将带来以下变化。确认前仍可回到地图调整。</p>
@@ -18,7 +18,7 @@ export function settlement(c) {
 export function historyTable(city, notes = []) { return `<div class="table-wrap"><table><caption>从场地基线到最近一次结算</caption><thead><tr><th>轮次</th><th>行动 / 事前假设</th>${Object.values(METRICS).map(m => '<th>' + m.name + '（' + m.unit + '）</th>').join('')}</tr></thead><tbody>${city.history.map((m, i) => `<tr><th>${i ? '第 ' + i + ' 轮' : '基线'}</th><td>${i ? decisionList(city.turns[i - 1]) : '既有街区'}${i && notes[i - 1] ? '<span class="note-line">假设：' + esc(notes[i - 1]) + '</span>' : ''}</td>${Object.keys(METRICS).map(k => '<td>' + fmt(m[k]) + '</td>').join('')}</tr>`).join('')}</tbody></table></div>`; }
 export function report(s) {
     const c = s.city, complete = c.round > TERMS;
-    const untouched = replay(c.id, c.turns.map(() => [])), last = c.history.at(-1);
+    const untouched = replay(c.id, c.turns.map(() => []), [], c.version), last = c.history.at(-1);
     const pending = SCENARIOS[c.id].goals.filter(g => !goalMet(last, g));
     return `<section class="page-title"><div><div class="eyebrow">STUDIO DOSSIER <i></i> 方案档案</div><h1>${complete ? '期末方案复盘' : '阶段推演记录'}</h1><p>${SCENARIOS[s.id].name} · 已结算 ${c.turns.length} / 6 轮。记录保留每轮行动与对应结果。</p></div><button class="outline" data-do="studio">返回工作台</button></section>
  ${metricsBand(c.history.at(-1))}
@@ -30,7 +30,7 @@ export function report(s) {
  <div class="row report-actions"><button class="outline" data-do="print">打印本页 / 存为 PDF</button><button class="text-button" data-do="restart">重新推演此课题</button></div>`;
 }
 export function replayCard(plan, turn) {
-    const c = replay(plan.scenario, plan.turns.slice(0, turn));
+    const c = replay(plan.scenario, plan.turns.slice(0, turn), [], plan.version);
     return `<div class="eyebrow">PLAN REPLAY · ${SCENARIOS[c.id].name}</div><h2>${esc(plan.team)}的方案</h2><p>${esc(plan.reflection)}</p>
  <label>查看阶段<select id="replay-turn">${Array.from({ length: 7 }, (_, i) => `<option value="${i}" ${i === turn ? 'selected' : ''}>${i ? '第 ' + i + ' 轮末' : '场地基线'}</option>`).join('')}</select></label>
  ${drawMap(c, { interactive: false })}<p><b>本轮行动：</b>${turn ? decisionList(plan.turns[turn - 1]) : '既有街区'}</p>${turn && plan.notes?.[turn - 1] ? '<p><b>事前假设：</b>' + esc(plan.notes[turn - 1]) + '</p>' : ''}${metricsBand(c.metrics)}`;

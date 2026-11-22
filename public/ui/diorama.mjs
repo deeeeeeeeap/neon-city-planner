@@ -1,5 +1,5 @@
 import {WIDTH as W, HEIGHT as H, LAND, coordinate} from '../model/catalog.mjs';
-import {buildScene,selectionFaces} from './paper/scene.mjs';
+import {buildScene,selectionFaces,routeFaces} from './paper/scene.mjs';
 import {camera,FRAME,renderScene,shadowMap} from './paper/render.mjs';
 
 export function revealPaperLot(scroll,index,rotation) {
@@ -38,7 +38,7 @@ export function hitPaper(canvas,clientX,clientY) {
     const r=canvas.getBoundingClientRect(),x=Math.floor((clientX-r.left)*frame.width/r.width),y=Math.floor((clientY-r.top)*frame.height/r.height);
     return x<0||y<0||x>=frame.width||y>=frame.height?-1:frame.ids[y*frame.width+x]-1;
 }
-export function mountPaper(canvas,city,ui){
+export function mountPaper(canvas,city,ui,roads=[]){
     observer?.disconnect();
     if(!canvas)return;
     const {board}=city,{selected,rotation,layer}=ui;
@@ -46,7 +46,7 @@ export function mountPaper(canvas,city,ui){
         const faces=buildScene(board,layer);
         cached={board,layer,faces,shadow:shadowMap(faces)};
     }
-    const scene=cached,faces=scene.faces.concat(selectionFaces(board,selected));
+    const scene=cached,faces=scene.faces.concat(routeFaces(roads),selectionFaces(board,selected));
     const ctx=canvas.getContext('2d',{alpha:true});
     if(!ctx){canvas.closest('.paper-model').innerHTML='<p class="paper-fallback">当前浏览器无法绘制纸模，可切换图纸继续。</p>';return}
     let lastWidth=0,lastHeight=0;

@@ -2,6 +2,27 @@
   display:none;
 }
 
+.route-choice {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;margin:10px 0}
+.route-choice>b,.route-key {font-size:13px}
+.route-choice small {width:100%;color:var(--muted)}
+.route-key {color:#724a17;white-space:nowrap}
+.route-choice button {min-height:32px}
+.preview .site-finding {font-size:14px;font-weight:650;color:var(--ink)}
+.preview .expense {font-variant-numeric:tabular-nums;color:var(--forest)}
+.preview small,.horizon {font-size:12px;color:#5c503c}
+.horizon {margin-top:6px;border-top:1px solid #dacead;padding-top:4px}
+.horizon summary {cursor:pointer;padding-block:4px}
+#project-preview {scroll-margin-top:5rem}
+.plot-dock {display:none}
+@media(max-width:780px){
+  .plot-dock {display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:end;padding:10px 14px;background:#f0f3e7;border-top:1px solid var(--line)}
+  .plot-dock label,.plot-dock div {display:grid;gap:3px;margin:0}
+  .plot-dock small,.plot-dock label,.plot-dock a {font-size:12px;color:var(--muted)}
+  .plot-dock a {color:var(--forest);grid-column:1/-1;justify-self:start;padding-block:3px}
+  .plot-dock select {width:100%;min-height:40px;font-size:16px;margin:0;padding:4px}
+  .plot-dock button {min-height:40px;padding:4px 8px}
+}
+
 @media print {
   label:has(#reflection) {
     display:none;

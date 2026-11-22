@@ -1,5 +1,6 @@
-export const WIDTH = 12, HEIGHT = 9, TERMS = 6, ACTIONS = 3, WALK = 4;
-export const RULESET = 'estuary-1';
+export const WIDTH = 12, HEIGHT = 9, TERMS = 6, PROJECTS = 3, ROAD_WORK = 4, WALK = 4;
+export const LEGACY_RULESET = 'estuary-1', RULESET = 'estuary-2';
+export const supportsRules = version => version === RULESET || version === LEGACY_RULESET;
 export const POLICY = {
     eventRound: 3, gardenRadius: 2, coastDepth: 2, residentsPerTax: 5,
     connectedRate: 0.72, isolatedRate: 0.22, serviceBonus: 7, nuisanceLoss: 10,

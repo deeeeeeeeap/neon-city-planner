@@ -2,7 +2,7 @@ import { WIDTH as W, HEIGHT as H, LAND, coordinate } from '../model/catalog.mjs'
 import { spatial } from '../model/simulation.mjs';
 import { miniatures } from './art.mjs';
 const S = 48, ox = 26, oy = 20;
-export function drawMap(city, { layer = 'land', selected = -1, interactive = true } = {}) {
+export function drawMap(city, { layer = 'land', selected = -1, interactive = true, roads = [] } = {}) {
     const { board } = city, { network, cells } = spatial(board);
     const road = t => t === 'road' || t === 'station';
     const lands = board.map((t, i) => t === 'water' ? '' : `<rect x="${i % W * S}" y="${Math.floor(i / W) * S}" width="48" height="48"/>`).join('');
@@ -34,7 +34,7 @@ export function drawMap(city, { layer = 'land', selected = -1, interactive = tru
         if (t !== 'water' && layer === 'flood' && c.coastal)
             overlay = c.protected ? '<rect width="48" height="48" fill="#496d55" opacity=".23"/><path d="M36 7l2 2 4-5" stroke="#28583b" fill="none" stroke-width="2"/>' : '<rect width="48" height="48" fill="url(#flood-hatch)"/>';
         const attrs = interactive ? `data-cell="${i}" role="button" tabindex="${selected === i ? 0 : -1}" aria-pressed="${selected === i}" aria-label="${coordinate(i)} ${LAND[t].name}"` : '';
-        return `<g transform="translate(${x * S} ${y * S})" ${attrs}><rect width="48" height="48" fill="transparent"/>${contents}${overlay}${t === 'water' ? '' : '<path d="M48 0H0V48" fill="none" stroke="#a6af94" opacity=".46" stroke-width=".85"/>'}${selected === i ? '<rect x="1.7" y="1.7" width="44.6" height="44.6" rx="3" fill="#f8c25c" fill-opacity=".2" stroke="#9b651c" stroke-width="2.5" stroke-dasharray="6 2"/><path d="M1 12V1h11m24 0h11v11M1 36v11h11m24 0h11V36" fill="none" stroke="#755115" stroke-width="3"/>' : ''}<rect class="cell-hit" x="1" y="1" width="46" height="46" fill="transparent" pointer-events="all"/></g>`;
+        return `<g transform="translate(${x * S} ${y * S})" ${attrs}><rect width="48" height="48" fill="transparent"/>${contents}${overlay}${roads.includes(i)?'<path d="m24 12 12 12-12 12-12-12z" fill="#fff5c6" stroke="#724a17" stroke-width="2.5"/><path d="M18 24h12" stroke="#724a17" stroke-width="3" stroke-dasharray="3 2"/>':''}${t === 'water' ? '' : '<path d="M48 0H0V48" fill="none" stroke="#a6af94" opacity=".46" stroke-width=".85"/>'}${selected === i ? '<rect x="1.7" y="1.7" width="44.6" height="44.6" rx="3" fill="#f8c25c" fill-opacity=".2" stroke="#9b651c" stroke-width="2.5" stroke-dasharray="6 2"/><path d="M1 12V1h11m24 0h11v11M1 36v11h11m24 0h11V36" fill="none" stroke="#755115" stroke-width="3"/>' : ''}<rect class="cell-hit" x="1" y="1" width="46" height="46" fill="transparent" pointer-events="all"/></g>`;
     }).join('');
     const bank = board.map((t, i) => {
         if (t === 'water')

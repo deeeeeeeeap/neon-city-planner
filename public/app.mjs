@@ -1,7 +1,8 @@
-import { RULESET, SCENARIOS, METRICS, LAND, TERMS, coordinate, goalText } from './model/catalog.mjs';
+import { RULESET, supportsRules, SCENARIOS, METRICS, LAND, TERMS, coordinate, goalText } from './model/catalog.mjs';
 import { replay, place, settle } from './model/simulation.mjs';
 import { logo } from './ui/art.mjs';
 import { mountPaper, hitPaper, revealPaperLot } from './ui/diorama.mjs';
+import { proposal } from './ui/proposal.mjs';
 import { studio } from './ui/studio.mjs';
 import { classroomPage } from './ui/classroom.mjs';
 import { guide } from './ui/guide.mjs';
@@ -9,16 +10,19 @@ import { report, settlement, replayCard, decisionList } from './ui/report.mjs';
 import { fresh, openSession, restore, save, storageWarning, api } from './ui/session.mjs';
 import { esc, icon, csvDownload } from './ui/common.mjs';
 let session = restore(), page = 'studio', modalPlan = null, busy = false, classRequest = 0, toastTimer;
-const ui = { layer: 'land', view: new URL(location.href).searchParams.get('view')==='model'?'model':'plan', rotation: 0, selected: 41, tool: 'home', zoom: false, classData: null, classError: '' };
+const ui = { layer: 'land', view: new URL(location.href).searchParams.get('view')==='model'?'model':'plan', rotation: 0, selected: 41, tool: 'home', link:true, zoom: false, classData: null, classError: '' };
 const nav = document.querySelector('#nav'), main = document.querySelector('main'), dialog = document.querySelector('dialog'), live = document.querySelector('#live');
 const navItems = [['studio', 'map', '规划工作台'], ['class', 'room', '课堂展板'], ['guide', 'book', '教学手册']];
 function notice(message) { live.textContent = message; live.classList.add('shown'); clearTimeout(toastTimer); toastTimer = setTimeout(() => live.classList.remove('shown'), 4500); }
 function paint() {
     const focus = document.activeElement, scroll = main.querySelector('.map-scroll'), offset = [scroll?.scrollLeft || 0, scroll?.scrollTop || 0];
+    const keepHorizon = main.querySelector('.horizon')?.open;
     const key = ['cell', 'tool', 'layer', 'view', 'do'].find(k => focus?.dataset?.[k] != null), val = key && focus.dataset[key];
     nav.innerHTML = `<div class="nav-inner"><button class="brand" data-do="studio">${logo}<span><b>河湾规划实习室</b><small>URBAN FIELD LAB</small></span></button><nav aria-label="主导航">${navItems.map(([p, i, n]) => `<button data-do="${p}" ${(page === p || page === 'report' && p === 'studio') ? 'aria-current="page"' : ''}>${icon(i)}<span>${n}</span></button>`).join('')}</nav><span class="local"><i></i>${session.room ? '课堂模式' : '个人沙盘'}</span></div>`;
-    main.innerHTML = page === 'studio' ? studio(session, ui) : page === 'class' ? classroomPage(session, ui) : page === 'guide' ? guide(session.id) : report(session);
-    mountPaper(main.querySelector('.paper-canvas'),session.city,ui);
+    const p=page==='studio' && session.city.round<=TERMS ? proposal(session.city,ui) : null;
+    main.innerHTML = page === 'studio' ? studio(session, ui, p) : page === 'class' ? classroomPage(session, ui) : page === 'guide' ? guide(session.id,session.city.version) : report(session);
+    mountPaper(main.querySelector('.paper-canvas'),session.city,ui,p?.action.roads);
+    if(keepHorizon && main.querySelector('.horizon')) main.querySelector('.horizon').open=true;
     const next = main.querySelector('.map-scroll');
     if (next) {
         next.scrollLeft = offset[0];
@@ -59,7 +63,7 @@ function changeSession(id, room = null) {
     save(session);
     session = openSession(id, room);
     save(session);
-    Object.assign(ui, { selected: 41, layer: 'land', tool: 'home', zoom: false, classData: null, classError: '' });
+    Object.assign(ui, { selected: 41, layer: 'land', tool: 'home', link:true, zoom: false, classData: null, classError: '' });
     classRequest++;
     close();
 }
@@ -92,7 +96,7 @@ async function refresh() {
 }
 async function join(code) {
     const r = await api('rooms/' + code.toUpperCase().trim());
-    if (r.version !== RULESET)
+    if (!supportsRules(r.version))
         throw Error('课堂规则版本不一致，请刷新后再试。');
     changeSession(r.scenario, { title: r.title, code: r.code, scenario: r.scenario, version: r.version });
     go('studio');
@@ -147,9 +151,12 @@ const commands = {
         if(ui.view==='model')revealPaperLot(main.querySelector('.map-scroll'),ui.selected,ui.rotation);
         else main.querySelector('[aria-pressed="true"][data-cell]')?.scrollIntoView({block:'nearest',inline:'nearest'});
     },
-    place: () => { session.city = place(session.city, { at: ui.selected, type: ui.tool }); progress(coordinate(ui.selected) + ' 已落图，本轮可撤销。'); },
+    'link-route': () => { ui.link=true; paint(); },
+    'single-site': () => { ui.link=false; paint(); },
+    place: () => { const p=proposal(session.city,ui); session.city=place(session.city,p.action); progress(coordinate(ui.selected)+' 已落图，支出 '+p.cost+' 万。'+(p.linked?'配套路段可随项目一起撤销。':'本轮可撤销。')); },
+    'plot-place': () => commands.place(),
     undo: () => { const c = session.city; if (!c.draft.length)
-        return; session.city = replay(c.id, c.turns, c.draft.slice(0, -1)); progress('已撤销最近一项行动并退回费用。'); },
+        return; session.city = replay(c.id, c.turns, c.draft.slice(0, -1),c.version); progress('已撤销最近一项行动并退回费用。'); },
     advance: () => show(settlement(session.city)),
     settle: () => { session.city = settle(session.city); close(); save(session); if (session.city.round > TERMS)
         go('report');
@@ -164,7 +171,7 @@ const commands = {
     export: () => {
         const c = session.city;
         csvDownload(SCENARIOS[c.id].name + '-逐轮记录', [
-            ['课题', SCENARIOS[c.id].name, '规则', RULESET], ['小组', session.team, '反思', session.reflection],
+            ['课题', SCENARIOS[c.id].name, '规则', c.version], ['小组', session.team, '反思', session.reflection],
             ['轮次', '行动', '事前假设', ...Object.values(METRICS).map(m => m.name + '（' + m.unit + '）')], ...c.history.map((m, i) => [i, i ? decisionList(c.turns[i - 1]) : '既有街区', i ? session.notes?.[i - 1] || '' : '', ...Object.keys(METRICS).map(k => m[k])])
         ]);
     },
@@ -175,7 +182,7 @@ const commands = {
             document.getElementById(!session.team.trim() ? 'team' : 'reflection')?.focus();
             return;
         }
-        const s = session, response = await api('rooms/' + s.room.code + '/plans', { version: RULESET, attempt: s.attempt, team: s.team, reflection: s.reflection, notes: Array.from({ length: TERMS }, (_, i) => s.notes?.[i] || ''), turns: s.city.turns });
+        const s = session, response = await api('rooms/' + s.room.code + '/plans', { version: s.city.version, attempt: s.attempt, team: s.team, reflection: s.reflection, notes: Array.from({ length: TERMS }, (_, i) => s.notes?.[i] || ''), turns: s.city.turns });
         if (s === session) {
             s.submitted = response.id;
             save(s);
@@ -243,7 +250,7 @@ document.addEventListener('submit', e => {
     e.preventDefault();
     const form = e.target, fields = new FormData(form);
     locked(async () => { if (form.id === 'join-room')
-        return join(fields.get('code')); const room = await api('rooms', { title: fields.get('title'), scenario: fields.get('scenario') }); changeSession(room.scenario, room); go('class'); notice('课堂已创建，可将八位码写在黑板上。'); }, form.querySelector('button'));
+        return join(fields.get('code')); const room = await api('rooms', { version:RULESET, title: fields.get('title'), scenario: fields.get('scenario') }); changeSession(room.scenario, room); go('class'); notice('课堂已创建，可将八位码写在黑板上。'); }, form.querySelector('button'));
 });
 document.addEventListener('input', e => { if (e.target.id === 'hypothesis') {
     session.notes[session.city.round - 1] = e.target.value;
@@ -258,7 +265,7 @@ document.addEventListener('input', e => { if (e.target.id === 'hypothesis') {
     }
     save(session);
 } });
-document.addEventListener('change', e => { if (e.target.id === 'replay-turn') {
+document.addEventListener('change', e => { if(e.target.id==='quick-tool'){ui.tool=e.target.value; paint(); document.getElementById('quick-tool')?.focus({preventScroll:true}); return;} if (e.target.id === 'replay-turn') {
     show(replayCard(modalPlan, Number(e.target.value)));
     dialog.querySelector('select')?.focus();
 } });

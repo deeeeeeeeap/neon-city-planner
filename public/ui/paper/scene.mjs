@@ -77,6 +77,17 @@ function ground(m,t,i,x,y,around,c,active,layer){
         else m.floor(.16,.921,.58,.946,.018,'#dcefc2');
     }
 }
+// Draft markers are ground geometry, so foreground buildings still occlude them.
+export function routeFaces(roads){
+    const faces=[];
+    for(const i of roads){
+        const m=parcel(faces,i,i%W,Math.floor(i/W)),z=.021;
+        for(const [r,d,ink] of [[.29,0,'#724a17'],[.22,.001,'#fff5c6']])
+            m.face([[.5,.5-r,z+d],[.5+r,.5,z+d],[.5,.5+r,z+d],[.5-r,.5,z+d]],ink);
+        m.floor(.39,.475,.61,.525,z+.002,'#724a17');
+    }
+    return faces;
+}
 export function selectionFaces(board,selected){
     if(!Number.isInteger(selected)||selected<0||selected>=board.length)return [];
     const faces=[],m=parcel(faces,selected,selected%W,Math.floor(selected/W));
