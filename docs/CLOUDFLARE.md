@@ -16,7 +16,7 @@
 
 1. 核对绑定指向，以及线上当前 Worker 版本、数据库备份/恢复点。在拟发布仓库里先运行 `npm test`、`npm run build`，再用全新本地 D1 演练开课与提交。
 2. 只读检查 `npx wrangler d1 migrations list DB --remote`、旧表结构与历史行数。原 `0001_init.sql` 未改动。若线上已有 leaderboard，但迁移清单把 0001 显示为未应用，说明旧库可能由单独执行 SQL 创建。**停在这里**，在数据库副本比对表、索引及迁移历史，确定基线再继续，不能直接重放 0001。
-3. 确认基线和备份后，有授权的维护者执行 `npx wrangler d1 migrations apply DB --remote`。`0002_classroom.sql` 新建课堂与方案表；`0003_field_notes.sql` 给新方案表追加假设记录。旧排行榜无需搬迁或回填。
+3. 确认基线和备份后，有授权的维护者执行 `npx wrangler d1 migrations apply DB --remote`。`0002_classroom.sql` 新建课堂与方案表；`0003_field_notes.sql` 给新方案表追加假设记录；`0004_pedagogy.sql` 追加课堂教学配置、教师锁房/盲评/口令哈希与 V1→V2 修订追踪列（均为带默认值的增量列，不影响历史数据）。旧排行榜无需搬迁或回填。
 4. 发布 Worker 与同版本静态资产。分别检查首页、`/api/leaderboard`、教师创建测试课堂、另一浏览器加入、提交及回放。若账号额外配置了鉴权、缓存、Access 或 WAF，以实际域名验收为准。
 5. 回滚应用时回到之前的 Worker / 静态资产版本，保留新增的课堂表。不要对线上库做 DROP 或盲目恢复整个数据库，否则可能丢失上线后收集的作业。
 
@@ -24,13 +24,14 @@
 
 | 请求 | 用途 |
 | --- | --- |
-| POST /api/rooms | 教师提供 title、scenario、version，获得八位课堂码；未传 version 的历史客户端沿用原规则 |
-| GET /api/rooms/:code | 课堂信息与方案摘要；有 next 时用 after 继续翻页 |
-| POST /api/rooms/:code/plans | version、attempt（UUID v4）、team、reflection、turns、可选 notes；Worker 按课堂课题复演六轮 |
-| GET /api/rooms/:code/plans/:id | 同一课堂内的行动和反思，供逐轮回放 |
+| POST /api/rooms | 教师提供 title、scenario、version、可选 config，获得八位课堂码与一次性教师管理口令；未传 version 的历史客户端沿用原规则 |
+| GET /api/rooms/:code | 课堂信息、教学配置与方案摘要（支持 `after` 分页、`full=1` 全过程导出；盲评时非管理员自动匿名化） |
+| POST /api/rooms/:code/settings | 凭教师管理口令（`adminToken` / `X-Admin-Token`）控制锁房截止、盲评开关、更新教学配置与归档测试提交 |
+| POST /api/rooms/:code/plans | version、attempt（UUID v4）、team、reflection、turns、可选 notes 与 parentId；Worker 按课堂课题与红线复演六轮 |
+| GET /api/rooms/:code/plans/:id | 同一课堂内的行动、假设与反思，供单组逐轮回放或双组并排对比 |
 
 相同课堂、相同 attempt 与相同内容的重试返回同一作业；标识冲突但内容不同返回 409。计划提交不接受客户端提供的指标作为成绩。数据库不可用返回 503，个人练习仍可在浏览器结算。课堂码用于教学分组，不构成教师身份认证、实名答卷或学生私密存储。
 
 回放依赖保存时的规则版本。修改计算公式、起始场地或目标时，应保留旧版本模拟器并按房间版本分发，或显式结束旧课堂并为新课题另开课堂；不要在原规则标签下修改模型后重新解释历史成绩。
 
-施工额度调整不需要新增迁移。新课使用 `estuary-2`；已有 `estuary-1` 课堂仍按原三行动限制接受、验证和回放旧格式记录。新版个人练习可读取旧草稿。合建记录保存新增道路的格号；Worker 使用房间的规则版本与当时的底图校验路段、额度和总费用，不采信浏览器提供的成绩。
+规则版本演进与增量兼容：新课默认使用 `estuary-3`（三题差异化底图、分期拨款、两阶段事件与公平代价指标）；已有 `estuary-1`、`estuary-2` 课堂继续按开课时的规则版本验证与精确回放，互不干扰。合建记录保存新增道路的格号；Worker 使用房间的规则版本、教学红线与当时的底图校验路段、额度和总费用，不采信浏览器提供的成绩。

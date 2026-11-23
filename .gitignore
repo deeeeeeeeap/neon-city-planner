@@ -29,4 +29,5 @@ dist-ssr
 .env*
 work/
 outputs/
+legacy-paper-city/
 

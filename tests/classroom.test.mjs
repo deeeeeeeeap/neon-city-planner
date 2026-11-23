@@ -6,7 +6,7 @@ import worker from '../worker.mjs';
 import { RULESET, LEGACY_RULESET } from '../public/model/catalog.mjs';
 import { replay } from '../public/model/simulation.mjs';
 const database = new DatabaseSync(':memory:');
-for (const name of ['0001_init', '0002_classroom', '0003_field_notes'])
+for (const name of ['0001_init', '0002_classroom', '0003_field_notes', '0004_pedagogy'])
     database.exec(readFileSync(new URL('../migrations/' + name + '.sql', import.meta.url), 'utf8'));
 const DB = { prepare(sql) {
         const statement = database.prepare(sql);

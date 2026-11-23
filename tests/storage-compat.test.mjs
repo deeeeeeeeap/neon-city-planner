@@ -10,6 +10,12 @@ test('增量迁移保留旧分数；旧读写接口与课堂方案分离', async
     db.prepare('INSERT INTO leaderboard(name,score) VALUES(?,?)').run('历史小组', 120);
     db.exec(sql('0002_classroom'));
     db.exec(sql('0003_field_notes'));
+    db.prepare('INSERT INTO studio_rooms(code,title,scenario,version) VALUES(?,?,?,?)').run('ABCD2345', '旧版留存课', 'station', 'estuary-2');
+    db.exec(sql('0004_pedagogy'));
+    const migratedRoom = db.prepare('SELECT code,config,locked,blind FROM studio_rooms WHERE code=?').get('ABCD2345');
+    assert.equal(migratedRoom.config, '{}');
+    assert.equal(migratedRoom.locked, 0);
+    assert.equal(migratedRoom.blind, 0);
     const DB = { prepare(q) { return { bind(...values) { return { all: () => ({ results: db.prepare(q).all(...values) }), run: () => db.prepare(q).run(...values) }; } }; } };
     const url = 'https://course.test/api/leaderboard';
     const read = async () => (await worker.fetch(new Request(url), { DB })).json();

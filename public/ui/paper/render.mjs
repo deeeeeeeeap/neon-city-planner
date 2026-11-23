@@ -79,7 +79,7 @@ export function renderScene(faces,shadows,rotation,width,height,selected=-1,proj
                 for(let k=0;k<n;k++,index++,z+=step,x+=stepX,y+=stepY){
                     if(z+1e-7<depth[index])continue;
                     let shade=0;
-                    if(receives){const at=(y|0)*shadowW+(x|0),threshold=a[5]+.045;shade=Number(shadows[at]>threshold)+Number(shadows[at+1]>threshold)}
+                    if(receives){const sx=Math.max(0,Math.min(shadowW-2,x|0)),sy=Math.max(0,Math.min(shadowH-1,y|0)),at=sy*shadowW+sx,threshold=a[5]+.045;shade=Number(shadows[at]>threshold)+Number(shadows[at+1]>threshold)}
                     depth[index]=z;ids[index]=owner;solid[index]=structure;pixels[index]=col[shade];
                 }
             });
